@@ -1,0 +1,55 @@
+name: Build and deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore PortfolioRebalancer.slnx
+
+      - name: Build
+        run: dotnet build PortfolioRebalancer.slnx --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test PortfolioRebalancer.slnx --configuration Release --no-build
+
+      - name: Publish
+        run: dotnet publish PortfolioRebalancer.csproj --configuration Release --no-restore --output ./publish
+
+      - name: Upload published app
+        uses: actions/upload-artifact@v7
+        with:
+          name: webapp
+          path: ./publish
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download published app
+        uses: actions/download-artifact@v8
+        with:
+          name: webapp
+          path: ./publish
+
+      - name: Deploy to Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ secrets.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: ./publish

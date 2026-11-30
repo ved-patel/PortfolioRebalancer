@@ -1,0 +1,11 @@
+@PortfolioRebalancer_HostAddress = http://localhost:5284
+
+GET {{PortfolioRebalancer_HostAddress}}/
+Accept: application/json
+
+###
+
+GET {{PortfolioRebalancer_HostAddress}}/api/portfolio/drift?threshold=5
+Accept: application/json
+
+###
