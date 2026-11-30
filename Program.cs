@@ -25,6 +25,14 @@ using (var scope = app.Services.CreateScope())
 
 app.MapGet("/", () => Results.Ok(new { status = "ok" }));
 
+app.MapGet("/health", async (PortfolioDbContext db) =>
+{
+    var databaseReady = await db.Database.CanConnectAsync();
+    return databaseReady
+        ? Results.Ok(new { status = "Healthy" })
+        : Results.Json(new { status = "Unhealthy" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+});
+
 app.MapGet("/api/portfolio/drift", async (PortfolioDbContext db, decimal threshold = 5m) =>
 {
     if (threshold < 0)
