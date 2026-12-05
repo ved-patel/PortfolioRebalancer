@@ -14,3 +14,30 @@ GET {{PortfolioRebalancer_HostAddress}}/api/portfolio/drift?threshold=5
 Accept: application/json
 
 ###
+
+POST {{PortfolioRebalancer_HostAddress}}/api/explanations/search
+Content-Type: application/json
+
+{
+  "question": "Why do we hold gold?"
+}
+
+###
+
+POST {{PortfolioRebalancer_HostAddress}}/api/explain-drift
+Content-Type: application/json
+
+{
+  "question": "Why do we hold gold?"
+}
+
+###
+
+POST {{PortfolioRebalancer_HostAddress}}/api/ask-agent
+Content-Type: application/json
+
+{
+  "question": "What is the current highest allocation?"
+}
+
+###

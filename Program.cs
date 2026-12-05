@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using PortfolioRebalancer.Data;
+using PortfolioRebalancer.Models;
 using PortfolioRebalancer.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,6 +14,9 @@ if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME"
 
 builder.Services.AddDbContext<PortfolioDbContext>(options =>
     options.UseSqlite(connectionString));
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<ExplanationSearch>();
+builder.Services.AddScoped<PortfolioAgent>();
 
 var app = builder.Build();
 
@@ -47,6 +51,39 @@ app.MapGet("/api/portfolio/drift", async (PortfolioDbContext db, decimal thresho
         .ToListAsync();
 
     return Results.Ok(DriftCalculator.Calculate(assetClasses, threshold));
+});
+
+app.MapPost("/api/explanations/search", async (ExplanationSearch search, ExplanationQuestion request) =>
+{
+    if (string.IsNullOrWhiteSpace(request.Question))
+    {
+        return Results.BadRequest(new { error = "Question is required." });
+    }
+
+    var match = await search.FindAsync(request.Question);
+    return Results.Ok(match);
+});
+
+app.MapPost("/api/explain-drift", async (ExplanationSearch search, ExplanationQuestion request) =>
+{
+    if (string.IsNullOrWhiteSpace(request.Question))
+    {
+        return Results.BadRequest(new { error = "Question is required." });
+    }
+
+    var answer = await search.ExplainAsync(request.Question);
+    return Results.Ok(answer);
+});
+
+app.MapPost("/api/ask-agent", async (PortfolioAgent agent, ExplanationQuestion request) =>
+{
+    if (string.IsNullOrWhiteSpace(request.Question))
+    {
+        return Results.BadRequest(new { error = "Question is required." });
+    }
+
+    var reply = await agent.AskAsync(request.Question);
+    return Results.Ok(reply);
 });
 
 app.Run();
